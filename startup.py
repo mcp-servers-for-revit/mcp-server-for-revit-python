@@ -9,6 +9,17 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+# Some pyRevit releases drop HTTP headers before calling routes; the bridge
+# needs them for pairing (Authorization) and browser rejection (Origin).
+try:
+    from pyrevit import HOST_APP
+    from revit_mcp.request_headers import install_when_server_ready
+
+    # At startup __revit__ may be a UIControlledApplication; both types expose Idling.
+    install_when_server_ready(HOST_APP.uiapp or __revit__)  # noqa: F821
+except Exception as e:
+    logger.error("Could not enable request headers for MCP routes: %s", str(e))
+
 # Initialize the main API
 api = routes.API("revit_mcp")
 
